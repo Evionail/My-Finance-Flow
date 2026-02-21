@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <title>My FinanceFlow - Titanium Edition</title>
+    
+    <!-- REFERENCIAS LOCALES (OFFLINE) -->
+    <script crossorigin src="js/react.js"></script>
+    <script crossorigin src="js/react-dom.js"></script>
+    <script src="js/babel.js"></script>
+    <script src="js/tailwind.js"></script>
+    <link rel="stylesheet" href="css/all.min.css">
+
+    <!-- Configuración de Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        page: '#e2e8f0', 
+                        surface: '#f1f5f9', 
+                        text: { main: '#0f172a', muted: '#64748b' },
+                        brand: {
+                            primary: '#1e3a8a', // Navy
+                            secondary: '#3b82f6', 
+                            accent: '#f59e0b', // Amber/Gold
+                            success: '#059669', 
+                            danger: '#dc2626', 
+                            hormiga: '#7c3aed', 
+                            cash: '#10b981', 
+                            credit: '#f43f5e',
+                        },
+                        statusbar: '#334155', 
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.3s ease-out',
+                        'slide-up': 'slideUp 0.3s ease-out',
+                        'scale-in': 'scaleIn 0.2s ease-out',
+                    },
+                    keyframes: {
+                        fadeIn: { '0%': { opacity: '0' }, '100%': { opacity: '1' } },
+                        slideUp: { '0%': { transform: 'translateY(20px)', opacity: '0' }, '100%': { transform: 'translateY(0)', opacity: '1' } },
+                        scaleIn: { '0%': { transform: 'scale(0.9)', opacity: '0' }, '100%': { transform: 'scale(1)', opacity: '1' } }
+                    },
+                    boxShadow: {
+                        'soft': '0 4px 6px -1px rgba(30, 58, 138, 0.1), 0 2px 4px -1px rgba(30, 58, 138, 0.06)',
+                        'card': '0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.025)',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body { background-color: #e2e8f0; color: #0f172a; font-family: 'Inter', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; user-select: none; }
+        input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        .glass-panel { background: #f1f5f9; border: 1px solid #cbd5e1; }
+        
+        .nav-active { color: #1e3a8a; position: relative; }
+        .nav-active::after { content: ''; position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%); width: 4px; height: 4px; background-color: #1e3a8a; border-radius: 50%; }
+        
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background-color: #94a3b8; border-radius: 20px; }
+
+        input[type="file"] { display: none; }
+
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+        .pt-safe { padding-top: env(safe-area-inset-top); }
+
+        /* Custom Checkbox Toggle */
+        .toggle-checkbox:checked { right: 0; border-color: #1e3a8a; }
+        .toggle-checkbox:checked + .toggle-label { background-color: #1e3a8a; }
+    </style>
+</head>
+<body>
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+
+        const APP_SIGNATURE = "R4C1N3EV10N41LFINANCE";
+        const generateId = () => Math.random().toString(36).substr(2, 9);
+        
+        // --- LOGIC ---
+        const analyzeTransaction = (amount, description, type) => {
+            const tags = [];
+            const lowerDesc = description.toLowerCase();
+            const amountNum = parseFloat(amount);
+            const priorityKeywords = ['luz', 'agua', 'internet', 'celular', 'renta', 'alquiler', 'hipoteca', 'gas', 'comida', 'super', 'colegio', 'seguro', 'medicina', 'hospital', 'cfe', 'telmex'];
+            
+            if (priorityKeywords.some(k => lowerDesc.includes(k)) && type === 'expense') tags.push('PRIORIDAD');
+            
+            if (type === 'expense') {
+                if (amountNum < 10) tags.push('HORMIGA');
+                else if (amountNum > 150) tags.push('FUERTE');
+                else tags.push('REGULAR');
+            }
+            return tags;
+        };
+
+        // NEW: Rank Logic System (Naval Theme)
+        const getRank = (income) => {
+            if (income < 350) return { title: "Cadete de Cubierta", icon: "fa-anchor", color: "text-slate-500", bg: "bg-slate-100" };
+            if (income <= 400) return { title: "Timonel", icon: "fa-sailboat", color: "text-cyan-600", bg: "bg-cyan-100" };
+            if (income <= 600) return { title: "Navegante", icon: "fa-compass", color: "text-blue-600", bg: "bg-blue-100" };
+            if (income <= 800) return { title: "Teniente de Navío", icon: "fa-binoculars", color: "text-indigo-600", bg: "bg-indigo-100" };
+            if (income <= 1000) return { title: "Capitán de Corbeta", icon: "fa-medal", color: "text-violet-600", bg: "bg-violet-100" };
+            if (income <= 2000) return { title: "Comandante de Flota", icon: "fa-ship", color: "text-fuchsia-600", bg: "bg-fuchsia-100" };
+            if (income <= 3500) return { title: "Almirante", icon: "fa-crown", color: "text-amber-500", bg: "bg-amber-100" };
+            return { title: "Poseidón", icon: "fa-bolt", color: "text-yellow-500", bg: "bg-yellow-100" }; // God Tier
+        };
+
+        const formatDate = (dateString) => {
+            if (!dateString) return 'Hoy';
+            const date = new Date(dateString + 'T00:00:00'); 
+            return date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+        };
+
+        // --- COMPONENTS ---
+
+        const ConfirmModal = ({ isOpen, onClose, onConfirm, title, message }) => {
+            if (!isOpen) return null;
+            return (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm animate-fade-in px-4">
+                    <div className="bg-surface rounded-2xl shadow-2xl p-6 w-full max-w-sm animate-scale-in border border-slate-300">
+                        <div className="w-12 h-12 rounded-full bg-red-100 text-brand-danger flex items-center justify-center mx-auto mb-4">
+                            <i className="fa-solid fa-triangle-exclamation text-xl"></i>
+                        </div>
+                        <h3 className="text-lg font-bold text-center text-text-main mb-2">{title}</h3>
+                        <p className="text-sm text-text-muted text-center mb-6">{message}</p>
+                        <div className="flex gap-3">
+                            <button onClick={onClose} className="flex-1 py-3 rounded-xl font-bold text-slate-600 bg-slate-200 hover:bg-slate-300 transition-colors">Cancelar</button>
+                            <button onClick={onConfirm} className="flex-1 py-3 rounded-xl font-bold text-white bg-brand-danger hover:bg-red-700 transition-colors shadow-lg shadow-red-500/30">Confirmar</button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const AlertModal = ({ isOpen, onClose, title, message, type = 'error' }) => {
+            if (!isOpen) return null;
+            return (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm px-4">
+                    <div className="bg-surface rounded-2xl shadow-2xl p-6 w-full max-w-sm animate-scale-in border border-slate-300">
+                        <h3 className={`text-lg font-bold mb-2 ${type === 'error' ? 'text-brand-danger' : 'text-brand-success'}`}>{title}</h3>
+                        <p className="text-sm text-text-muted mb-6 whitespace-pre-line">{message}</p>
+                        <button onClick={onClose} className="w-full py-3 rounded-xl font-bold text-white bg-brand-primary">Entendido</button>
+                    </div>
+                </div>
+            );
+        };
+
+        // NEW: Profile Edit Modal
+        const ProfileEditModal = ({ isOpen, onClose, currentName, currentPhoto, onSave }) => {
+            const [name, setName] = React.useState(currentName);
+            const [photo, setPhoto] = React.useState(currentPhoto);
+
+            React.useEffect(() => {
+                if(isOpen) { setName(currentName); setPhoto(currentPhoto); }
+            }, [isOpen, currentName, currentPhoto]);
+
+            // FUNCIÓN DE COMPRESIÓN DE IMAGEN
+            const compressImage = (file, maxWidth, quality) => {
+                return new Promise((resolve) => {
+                    const reader = new FileReader();
+                    reader.readAsDataURL(file);
+                    reader.onload = (event) => {
+                        const img = new Image();
+                        img.src = event.target.result;
+                        img.onload = () => {
+                            const elem = document.createElement('canvas');
+                            let width = img.width;
+                            let height = img.height;
+
+                            // Redimensionar si es muy grande
+                            if (width > maxWidth || height > maxWidth) {
+                                if (width > height) {
+                                    height *= maxWidth / width;
+                                    width = maxWidth;
+                                } else {
+                                    width *= maxWidth / height;
+                                    height = maxWidth;
+                                }
+                            }
+
+                            elem.width = width;
+                            elem.height = height;
+                            const ctx = elem.getContext('2d');
+                            ctx.drawImage(img, 0, 0, width, height);
+                            
+                            // Exportar comprimido (JPEG 0.7 quality)
+                            // Esto reduce drásticamente el tamaño base64
+                            const data = elem.toDataURL('image/jpeg', quality);
+                            resolve(data);
+                        };
+                    };
+                });
+            };
+
+            const handleFileChange = async (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    try {
+                        // Comprimimos a max 300px y 70% de calidad
+                        // Esto convierte una foto de 3MB en ~40KB
+                        const compressedBase64 = await compressImage(file, 300, 0.7);
+                        setPhoto(compressedBase64);
+                    } catch (error) {
+                        console.error("Error al comprimir imagen", error);
+                        alert("Hubo un error procesando la imagen.");
+                    }
+                }
+            };
+
+            if (!isOpen) return null;
+
+            return (
+                <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 backdrop-blur-md px-4 animate-fade-in">
+                    <div className="bg-surface rounded-2xl shadow-2xl p-6 w-full max-w-sm border border-slate-300">
+                        <h3 className="text-lg font-bold text-text-main mb-4 text-center">Editar Perfil</h3>
+                        <div className="flex flex-col items-center mb-6">
+                            <div className="w-24 h-24 rounded-full overflow-hidden bg-slate-200 border-4 border-white shadow-lg mb-3 relative group cursor-pointer">
+                                {photo ? <img src={photo} alt="Profile" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-slate-400 text-3xl"><i className="fa-solid fa-user"></i></div>}
+                                <label className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
+                                    <i className="fa-solid fa-camera text-white text-xl"></i>
+                                    <input type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
+                                </label>
+                            </div>
+                            <label className="text-xs font-bold text-brand-primary cursor-pointer">Cambiar Foto<input type="file" accept="image/*" onChange={handleFileChange} className="hidden" /></label>
+                        </div>
+                        <div className="mb-6"><label className="block text-xs text-slate-400 font-bold uppercase mb-1">Tu Nombre</label><input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej: Juan Pérez" className="w-full bg-page border border-slate-300 rounded-xl p-3 outline-none focus:border-brand-primary" /></div>
+                        <div className="flex gap-3"><button onClick={onClose} className="flex-1 py-3 rounded-xl font-bold text-slate-500 bg-slate-200">Cancelar</button><button onClick={() => onSave(name, photo)} className="flex-1 py-3 rounded-xl font-bold text-white bg-brand-primary">Guardar</button></div>
+                    </div>
+                </div>
+            );
+        };
+
+        const GoalModal = ({ isOpen, onClose, onSave }) => {
+            const [name, setName] = React.useState('');
+            const [target, setTarget] = React.useState('');
+            if (!isOpen) return null;
+            return (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm animate-fade-in px-4">
+                    <div className="bg-surface rounded-2xl shadow-2xl p-6 w-full max-w-sm animate-scale-in border border-slate-300">
+                        <h3 className="text-lg font-bold mb-4">Nueva Meta de Ahorro</h3>
+                        <input type="text" placeholder="Nombre (ej: PC Gamer)" value={name} onChange={e => setName(e.target.value)} className="w-full bg-page border border-slate-300 rounded-xl p-3 mb-3 outline-none" />
+                        <input type="number" placeholder="Monto Objetivo" value={target} onChange={e => setTarget(e.target.value)} className="w-full bg-page border border-slate-300 rounded-xl p-3 mb-6 outline-none" />
+                        <div className="flex gap-3">
+                            <button onClick={onClose} className="flex-1 py-3 rounded-xl font-bold text-slate-500 bg-slate-200">Cancelar</button>
+                            <button onClick={() => { onSave(name, target); setName(''); setTarget(''); }} className="flex-1 py-3 rounded-xl font-bold text-white bg-brand-success">Crear</button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // NEW: Add Savings Amount Modal
+        const AddSavingsModal = ({ isOpen, onClose, onConfirm }) => {
+            const [amount, setAmount] = React.useState('');
+            if (!isOpen) return null;
+            return (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm animate-fade-in px-4">
+                    <div className="bg-surface rounded-2xl shadow-2xl p-6 w-full max-w-sm animate-scale-in border border-slate-300">
+                        <h3 className="text-lg font-bold mb-4 text-center text-text-main">Abonar a la Meta</h3>
+                        <div className="relative mb-6">
+                            <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400 font-bold">$</span>
+                            <input 
+                                type="number" 
+                                placeholder="0.00" 
+                                value={amount} 
+                                onChange={e => setAmount(e.target.value)} 
+                                className="w-full bg-page border border-slate-300 rounded-xl p-3 pl-8 outline-none font-bold text-lg text-text-main"
+                                autoFocus
+                            />
+                        </div>
+                        <div className="flex gap-3">
+                            <button onClick={() => { setAmount(''); onClose(); }} className="flex-1 py-3 rounded-xl font-bold text-slate-500 bg-slate-200 hover:bg-slate-300 transition-colors">Cancelar</button>
+                            <button onClick={() => { if(amount) { onConfirm(parseFloat(amount)); setAmount(''); } }} className="flex-1 py-3 rounded-xl font-bold text-white bg-brand-success hover:bg-emerald-700 transition-colors shadow-lg">Abonar</button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const RecurringModal = ({ isOpen, items, onClose, onConfirm }) => {
+            if (!isOpen || items.length === 0) return null;
+            return (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-md animate-fade-in px-4">
+                    <div className="bg-surface rounded-2xl shadow-2xl p-6 w-full max-w-sm animate-scale-in border border-slate-300 relative overflow-hidden">
+                        <div className="absolute top-0 left-0 w-full h-2 bg-brand-accent"></div>
+                        <div className="flex items-center gap-3 mb-4">
+                            <div className="bg-amber-100 text-brand-accent p-2 rounded-lg"><i className="fa-solid fa-clock-rotate-left"></i></div>
+                            <h3 className="text-lg font-bold text-text-main">Pagos Recurrentes</h3>
+                        </div>
+                        <p className="text-sm text-text-muted mb-4">Detectamos pagos que sueles hacer por esta fecha. ¿Quieres registrarlos hoy?</p>
+                        
+                        <div className="bg-page rounded-xl p-3 mb-6 max-h-40 overflow-y-auto border border-slate-200">
+                            {items.map((item, idx) => (
+                                <div key={idx} className="flex justify-between items-center py-2 border-b border-slate-300/50 last:border-0">
+                                    <span className="font-bold text-sm text-text-main">{item.description}</span>
+                                    <span className="text-sm font-bold text-brand-danger">${item.amount}</span>
+                                </div>
+                            ))}
+                        </div>
+
+                        <div className="flex gap-3">
+                            <button onClick={onClose} className="flex-1 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-200 transition-colors">Ahora no</button>
+                            <button onClick={onConfirm} className="flex-1 py-3 rounded-xl font-bold text-white bg-brand-primary hover:bg-blue-900 transition-colors shadow-lg">Registrar Todos</button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const SummaryCard = ({ title, amount, colorClass, icon, subtext }) => (
+            <div className={`p-5 rounded-2xl glass-panel flex flex-col justify-between shadow-card relative overflow-hidden group`}>
+                <div className={`absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 transition-opacity`}>
+                    <i className={`${icon} text-6xl ${colorClass.replace('text-', 'text-')}`}></i>
+                </div>
+                <div>
+                    <p className="text-text-muted text-xs uppercase font-bold tracking-wider mb-2">{title}</p>
+                    <h2 className={`text-2xl font-bold ${colorClass}`}>{amount}</h2>
+                </div>
+                {subtext && <p className="text-xs text-text-muted mt-2 font-medium">{subtext}</p>}
+            </div>
+        );
+
+        const TransactionItem = ({ t, onRequestDelete }) => {
+            const isExpense = t.type === 'expense';
+            return (
+                <div className="flex items-center justify-between p-4 mb-3 bg-surface rounded-2xl border border-slate-200 shadow-sm animate-slide-up hover:border-brand-primary/30 transition-all">
+                    <div className="flex items-center gap-4">
+                        <div className={`w-12 h-12 rounded-full flex items-center justify-center shadow-sm ${isExpense ? 'bg-red-50 text-brand-danger' : 'bg-emerald-50 text-brand-success'}`}>
+                            <i className={`fa-solid ${isExpense ? 'fa-arrow-down' : 'fa-arrow-up'}`}></i>
+                        </div>
+                        <div>
+                            <h3 className="font-bold text-text-main text-sm capitalize">{t.description}</h3>
+                            <div className="flex flex-wrap gap-1 mt-1">
+                                <span className="text-[10px] text-text-muted bg-slate-200 px-2 py-0.5 rounded-full font-medium">{formatDate(t.date)}</span>
+                                {t.tags && t.tags.map(tag => (
+                                    <span key={tag} className={`text-[9px] px-2 py-0.5 rounded-full font-bold tracking-wide ${
+                                        tag === 'PRIORIDAD' ? 'text-amber-800 bg-amber-100 border border-amber-200' :
+                                        tag === 'HORMIGA' ? 'text-purple-800 bg-purple-100 border border-purple-200' :
+                                        tag === 'DEUDA' ? 'text-slate-100 bg-slate-700 border border-slate-600' :
+                                        tag === 'FUERTE' ? 'text-red-800 bg-red-100 border border-red-200' :
+                                        'text-slate-600 bg-slate-200'
+                                    }`}>
+                                        {tag}
+                                    </span>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                    <div className="flex flex-col items-end gap-2">
+                        <p className={`font-bold text-base ${isExpense ? 'text-text-main' : 'text-brand-success'}`}>
+                            {isExpense ? '-' : '+'}${parseFloat(t.amount).toFixed(2)}
+                        </p>
+                        <button 
+                            onClick={() => onRequestDelete(t.id)} 
+                            className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-brand-danger bg-slate-100 transition-colors"
+                        >
+                            <i className="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- CHART COMPONENT ---
+        const DonutChart = ({ transactions }) => {
+            const expenses = transactions.filter(t => t.type === 'expense');
+            const total = expenses.reduce((acc, t) => acc + t.amount, 0);
+            
+            if (total === 0) return null;
+
+            const hormiga = expenses.filter(t => t.tags.includes('HORMIGA')).reduce((acc, t) => acc + t.amount, 0);
+            const priority = expenses.filter(t => t.tags.includes('PRIORIDAD')).reduce((acc, t) => acc + t.amount, 0);
+            const regular = total - hormiga - priority;
+
+            const p1 = (hormiga / total) * 100;
+            const p2 = p1 + (priority / total) * 100;
+
+            return (
+                <div className="bg-surface p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col items-center">
+                    <h3 className="font-bold text-sm text-text-main uppercase tracking-wide w-full mb-4">Desglose de Gastos</h3>
+                    
+                    <div className="relative w-48 h-48 rounded-full mb-4" 
+                         style={{
+                             background: `conic-gradient(
+                                 #7c3aed 0% ${p1}%, 
+                                 #f59e0b ${p1}% ${p2}%, 
+                                 #3b82f6 ${p2}% 100%
+                             )`
+                         }}>
+                        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-32 h-32 bg-surface rounded-full flex items-center justify-center border border-slate-100">
+                            <div className="text-center">
+                                <p className="text-xs text-slate-400 font-bold uppercase">Total</p>
+                                <p className="text-xl font-bold text-text-main">${total.toFixed(0)}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="flex gap-4 text-xs w-full justify-center">
+                        <div className="flex items-center gap-1">
+                            <div className="w-3 h-3 rounded-full bg-brand-hormiga"></div>
+                            <span className="text-slate-500">Hormiga</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                            <div className="w-3 h-3 rounded-full bg-brand-accent"></div>
+                            <span className="text-slate-500">Prioridad</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                            <div className="w-3 h-3 rounded-full bg-brand-secondary"></div>
+                            <span className="text-slate-500">Regular</span>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- HEATMAP COMPONENT ---
+        const HeatMap = ({ transactions, startDate, endDate }) => {
+            const getDaysArray = (start, end) => {
+                const arr = [];
+                const dt = new Date(start + 'T00:00:00');
+                const endDt = new Date(end + 'T00:00:00');
+                while (dt <= endDt) {
+                    arr.push(new Date(dt).toISOString().split('T')[0]);
+                    dt.setDate(dt.getDate() + 1);
+                }
+                return arr;
+            };
+
+            const days = getDaysArray(startDate, endDate);
+            const expensesByDay = {};
+            let maxDailySpend = 0;
+
+            transactions.forEach(t => {
+                if(t.type === 'expense') {
+                    expensesByDay[t.date] = (expensesByDay[t.date] || 0) + t.amount;
+                    if(expensesByDay[t.date] > maxDailySpend) maxDailySpend = expensesByDay[t.date];
+                }
+            });
+
+            const getIntensityColor = (amount) => {
+                if (!amount) return 'bg-slate-200';
+                const percentage = amount / (maxDailySpend || 1);
+                if (percentage < 0.2) return 'bg-blue-300';
+                if (percentage < 0.5) return 'bg-blue-500';
+                if (percentage < 0.8) return 'bg-blue-700';
+                return 'bg-brand-primary';
+            };
+
+            return (
+                <div className="bg-surface p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div className="flex justify-between items-center mb-4">
+                        <h3 className="font-bold text-sm text-text-main uppercase tracking-wide">Mapa de Calor</h3>
+                        <div className="flex gap-1">
+                            <div className="w-2 h-2 bg-blue-300 rounded-full"></div>
+                            <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                            <div className="w-2 h-2 bg-brand-primary rounded-full"></div>
+                        </div>
+                    </div>
+                    <div className="grid grid-cols-7 gap-1">
+                        {['D', 'L', 'M', 'M', 'J', 'V', 'S'].map((d, i) => (
+                            <div key={i} className="text-center text-[10px] text-slate-400 font-bold mb-1">{d}</div>
+                        ))}
+                        {days.map(day => {
+                            const dateObj = new Date(day + 'T00:00:00');
+                            return (
+                                <div key={day} className="flex flex-col items-center">
+                                    <div 
+                                        className={`w-8 h-8 rounded-lg flex items-center justify-center text-[10px] font-medium transition-all cursor-default ${getIntensityColor(expensesByDay[day])} ${expensesByDay[day] ? 'text-white' : 'text-slate-400'}`}
+                                    >
+                                        {dateObj.getDate()}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                    {days.length === 0 && <p className="text-xs text-center text-slate-400 mt-2">Selecciona un rango de fechas</p>}
+                </div>
+            );
+        };
+
+        const DashboardView = ({ balance, savingsTotal, debts, remainingBudget, totalExpense, budget, totalIncome, transactions, setView, onRequestDelete }) => {
+            const hormigaCount = transactions.filter(t => t.tags?.includes('HORMIGA')).length;
+            
+            let insight = {
+                icon: "fa-check-circle",
+                style: "bg-emerald-50 border-emerald-200 text-emerald-800",
+                iconBg: "bg-emerald-100 text-emerald-600",
+                title: "Finanzas Saludables",
+                msg: "Tus finanzas se ven bien. ¡Sigue así manteniendo el control!"
+            };
+
+            if (remainingBudget < 0) {
+                insight = {
+                    icon: "fa-triangle-exclamation",
+                    style: "bg-red-50 border-red-200 text-red-800",
+                    iconBg: "bg-red-100 text-red-600",
+                    title: "Presupuesto Excedido",
+                    msg: "Has superado tu límite mensual. Prioriza gastos esenciales y evita compras impulsivas."
+                };
+            } else if (hormigaCount > 4) {
+                insight = {
+                    icon: "fa-lightbulb",
+                    style: "bg-amber-50 border-amber-200 text-amber-800",
+                    iconBg: "bg-amber-100 text-amber-600",
+                    title: "Alerta de Gastos Hormiga",
+                    msg: `Detectamos ${hormigaCount} gastos hormiga. Estos pequeños gastos pueden sumar grandes fugas de dinero.`
+                };
+            }
+
+            return (
+                <div className="space-y-6 animate-fade-in pb-28 pt-4">
+                    {/* Header Principal */}
+                    <div className="bg-brand-primary rounded-3xl p-6 text-white shadow-soft shadow-blue-900/40 relative overflow-hidden">
+                        <div className="absolute -right-10 -top-10 w-40 h-40 bg-white/5 rounded-full blur-2xl"></div>
+                        <div className="flex justify-between items-start mb-6 relative z-10">
+                            <div>
+                                <p className="text-blue-200 text-sm font-medium">Disponible (Sin Ahorro)</p>
+                                <h1 className="text-4xl font-bold mt-1">${(balance - savingsTotal).toFixed(2)}</h1>
+                            </div>
+                            <div className="bg-white/10 backdrop-blur-md px-3 py-1 rounded-lg border border-white/10 flex gap-2">
+                                <i className="fa-solid fa-piggy-bank text-blue-200"></i>
+                                <span className="text-xs font-bold">${savingsTotal.toFixed(0)}</span>
+                            </div>
+                        </div>
+                        <div className="relative z-10">
+                            <div className="flex justify-between text-xs mb-2 text-blue-200">
+                                <span>Gastado: ${totalExpense.toFixed(0)}</span>
+                                <span>Meta: ${budget.projectedExpense}</span>
+                            </div>
+                            <div className="w-full bg-black/20 rounded-full h-2 overflow-hidden">
+                                <div className={`h-2 rounded-full transition-all duration-500 ${remainingBudget < 0 ? 'bg-brand-accent' : 'bg-white'}`} style={{ width: `${Math.min((totalExpense / (budget.projectedExpense || 1)) * 100, 100)}%` }}></div>
+                            </div>
+                            <p className="text-xs text-right mt-2 font-medium text-blue-100">
+                                {remainingBudget < 0 ? 'Excedido por ' : 'Restante: '} 
+                                <span className={remainingBudget < 0 ? 'text-brand-accent font-bold' : ''}>${Math.abs(remainingBudget).toFixed(2)}</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    {/* Alerta de Deudas (Lógica Neta) */}
+                    {(debts.netBalance !== 0) && (
+                        <div className="bg-slate-800 rounded-xl p-4 text-white flex justify-between items-center shadow-lg">
+                            <div>
+                                <p className="text-xs text-slate-400 font-bold uppercase">Estado de Deudas</p>
+                                <div className="mt-1">
+                                    {debts.netBalance > 0 ? (
+                                        <span className="text-emerald-400 font-bold text-lg"><i className="fa-solid fa-hand-holding-dollar mr-2"></i>Te deben: ${debts.netBalance.toFixed(0)}</span>
+                                    ) : (
+                                        <span className="text-rose-400 font-bold text-lg"><i className="fa-solid fa-file-invoice-dollar mr-2"></i>Debes: ${Math.abs(debts.netBalance).toFixed(0)}</span>
+                                    )}
+                                </div>
+                            </div>
+                            <i className="fa-solid fa-handshake-simple text-slate-600 text-3xl"></i>
+                        </div>
+                    )}
+
+                    <div className="grid grid-cols-2 gap-4">
+                        <SummaryCard title="Ingresos" amount={`$${totalIncome.toFixed(0)}`} colorClass="text-brand-success" icon="fa-solid fa-arrow-trend-up" />
+                        <SummaryCard title="Gastos" amount={`$${totalExpense.toFixed(0)}`} colorClass="text-brand-danger" icon="fa-solid fa-arrow-trend-down" />
+                    </div>
+
+                    {/* INSIGHTS RESTAURADO */}
+                    <div className={`p-4 rounded-2xl shadow-sm border border-l-4 flex items-start gap-4 ${insight.style}`}>
+                        <div className={`p-2.5 rounded-full shrink-0 ${insight.iconBg}`}>
+                            <i className={`fa-solid ${insight.icon}`}></i>
+                        </div>
+                        <div>
+                            <h3 className="font-bold text-sm">{insight.title}</h3>
+                            <p className="text-xs mt-1 leading-relaxed opacity-90">{insight.msg}</p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div className="flex justify-between items-center mb-4 px-1">
+                            <h3 className="font-bold text-lg text-text-main">Últimos Movimientos</h3>
+                            <button onClick={() => setView('reports')} className="text-brand-primary text-sm font-semibold hover:underline">Ver todo</button>
+                        </div>
+                        {transactions.slice(0, 5).map(t => <TransactionItem key={t.id} t={t} onRequestDelete={onRequestDelete} />)}
+                        {transactions.length === 0 && (
+                            <div className="text-center py-12 text-slate-400 bg-surface rounded-2xl border border-dashed border-slate-300">
+                                <i className="fa-solid fa-receipt text-3xl mb-3 opacity-50"></i>
+                                <p className="text-sm">Sin movimientos</p>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const AddView = ({ amount, setAmount, description, setDescription, date, setDate, transType, setTransType, isRecurring, setIsRecurring, isDebt, setIsDebt, handleAddTransaction }) => (
+            <div className="h-full flex flex-col animate-fade-in pb-28 pt-4">
+                <h2 className="text-2xl font-bold mb-6 text-center text-text-main">Nuevo Movimiento</h2>
+                <div className="flex bg-surface p-1.5 rounded-2xl shadow-sm border border-slate-300 mb-6">
+                    <button onClick={() => setTransType('expense')} className={`flex-1 py-3 rounded-xl font-bold text-sm transition-all ${transType === 'expense' ? 'bg-brand-danger text-white shadow-md' : 'text-slate-500'}`}>Gasto</button>
+                    <button onClick={() => setTransType('income')} className={`flex-1 py-3 rounded-xl font-bold text-sm transition-all ${transType === 'income' ? 'bg-brand-success text-white shadow-md' : 'text-slate-500'}`}>Ingreso</button>
+                </div>
+                <form onSubmit={handleAddTransaction} className="flex-1 space-y-5">
+                    <div className="relative group">
+                        <label className="block text-xs text-brand-primary mb-2 font-bold tracking-wider uppercase ml-1">Monto</label>
+                        <div className="relative">
+                            <span className="absolute left-5 top-1/2 transform -translate-y-1/2 text-2xl text-slate-400 font-bold">$</span>
+                            <input type="number" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0.00" className="w-full bg-surface border-2 border-slate-300 focus:border-brand-primary rounded-2xl py-6 pl-12 pr-6 text-4xl font-bold text-text-main outline-none transition-all shadow-sm" autoFocus />
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label className="block text-xs text-slate-400 mb-2 font-bold tracking-wider uppercase ml-1">Concepto</label>
+                        <input type="text" value={description} onChange={e => setDescription(e.target.value)} placeholder="Ej: Cena, Préstamo a Juan..." className="w-full bg-surface border border-slate-300 rounded-xl p-4 text-lg text-text-main outline-none focus:border-brand-primary" />
+                    </div>
+                    <div>
+                        <label className="block text-xs text-slate-400 mb-2 font-bold tracking-wider uppercase ml-1">Fecha</label>
+                        <input type="date" value={date} onChange={e => setDate(e.target.value)} className="w-full bg-surface border border-slate-300 rounded-xl p-4 text-text-main outline-none shadow-sm" />
+                    </div>
+
+                    <div className="flex flex-col gap-3">
+                        {/* Toggle Recurrente */}
+                        <div className="flex items-center justify-between bg-surface p-3 rounded-xl border border-slate-300">
+                            <div className="flex flex-col"><span className="text-sm font-bold text-text-main">Repetir cada mes</span><span className="text-[10px] text-slate-400">Te recordaremos el pago</span></div>
+                            <div className="relative inline-block w-12 mr-2 align-middle select-none"><input type="checkbox" checked={isRecurring} onChange={(e) => setIsRecurring(e.target.checked)} className="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer border-slate-300"/><label className={`toggle-label block overflow-hidden h-6 rounded-full cursor-pointer ${isRecurring ? 'bg-brand-primary' : 'bg-slate-300'}`}></label></div>
+                        </div>
+                        {/* Toggle Deuda (NUEVO CON LÓGICA CLARA) */}
+                        <div className="flex items-center justify-between bg-surface p-3 rounded-xl border border-slate-300">
+                            <div className="flex flex-col">
+                                <span className="text-sm font-bold text-text-main">¿Es Deuda?</span>
+                                <span className="text-[10px] text-slate-400">
+                                    {transType === 'expense' 
+                                        ? 'Presté dinero (Me deben) / Pagué mi deuda' 
+                                        : 'Me prestaron (Debo) / Me pagaron deuda'}
+                                </span>
+                            </div>
+                            <div className="relative inline-block w-12 mr-2 align-middle select-none"><input type="checkbox" checked={isDebt} onChange={(e) => setIsDebt(e.target.checked)} className="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer border-slate-300"/><label className={`toggle-label block overflow-hidden h-6 rounded-full cursor-pointer ${isDebt ? 'bg-slate-800' : 'bg-slate-300'}`}></label></div>
+                        </div>
+                    </div>
+
+                    <button type="submit" className={`w-full py-4 rounded-xl font-bold text-lg text-white shadow-lg mt-2 active:scale-95 transition-transform ${transType === 'expense' ? 'bg-brand-primary' : 'bg-brand-success'}`}>Confirmar</button>
+                </form>
+            </div>
+        );
+
+        const ReportsView = ({ transactions, onRequestDelete }) => {
+            const today = new Date();
+            const firstDay = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().split('T')[0];
+            const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0).toISOString().split('T')[0];
+            const [startDate, setStartDate] = React.useState(firstDay);
+            const [endDate, setEndDate] = React.useState(lastDay);
+            const [filterType, setFilterType] = React.useState('all');
+            const [searchTerm, setSearchTerm] = React.useState(''); 
+
+            let filteredTransactions = transactions.filter(t => t.date >= startDate && t.date <= endDate);
+            if (filterType !== 'all') { filteredTransactions = filteredTransactions.filter(t => t.type === filterType); }
+            if (searchTerm) { const lower = searchTerm.toLowerCase(); filteredTransactions = filteredTransactions.filter(t => t.description.toLowerCase().includes(lower) || t.amount.toString().includes(lower) || (t.tags && t.tags.some(tag => tag.toLowerCase().includes(lower)))); }
+            
+            const expenses = filteredTransactions.filter(t => t.type === 'expense');
+            const totalFilteredExpense = expenses.reduce((acc, t) => acc + t.amount, 0);
+            const totalFilteredIncome = filteredTransactions.filter(t => t.type === 'income').reduce((acc, t) => acc + t.amount, 0);
+
+            return (
+                <div className="animate-fade-in pb-28 pt-4 space-y-6">
+                    <div className="flex justify-between items-center"><h2 className="text-2xl font-bold text-text-main">Analítica</h2></div>
+                    <div className="relative"><i className="fa-solid fa-magnifying-glass absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400"></i><input type="text" placeholder="Buscar..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="w-full bg-surface border border-slate-300 rounded-xl py-3 pl-10 pr-4 text-sm outline-none focus:border-brand-primary" /></div>
+                    <div className="bg-surface p-4 rounded-2xl shadow-sm border border-slate-300 flex gap-3"><div className="flex-1"><label className="block text-[10px] text-slate-400 font-bold uppercase mb-1">Desde</label><input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full bg-page border border-slate-300 rounded-lg p-2 text-sm font-medium outline-none" /></div><div className="flex-1"><label className="block text-[10px] text-slate-400 font-bold uppercase mb-1">Hasta</label><input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-full bg-page border border-slate-300 rounded-lg p-2 text-sm font-medium outline-none" /></div></div>
+                    <div className="flex bg-surface p-1 rounded-xl border border-slate-300"><button onClick={() => setFilterType('all')} className={`flex-1 py-2 text-xs font-bold rounded-lg transition-colors ${filterType === 'all' ? 'bg-brand-primary text-white shadow' : 'text-slate-500'}`}>Todo</button><button onClick={() => setFilterType('income')} className={`flex-1 py-2 text-xs font-bold rounded-lg transition-colors ${filterType === 'income' ? 'bg-brand-success text-white shadow' : 'text-slate-500'}`}>Ingresos</button><button onClick={() => setFilterType('expense')} className={`flex-1 py-2 text-xs font-bold rounded-lg transition-colors ${filterType === 'expense' ? 'bg-brand-danger text-white shadow' : 'text-slate-500'}`}>Gastos</button></div>
+                    {filterType !== 'income' && !searchTerm && (<><DonutChart transactions={filteredTransactions} /><HeatMap transactions={filteredTransactions} startDate={startDate} endDate={endDate} /></>)}
+                    <div>{filteredTransactions.length > 0 ? (filteredTransactions.map(t => <TransactionItem key={t.id} t={t} onRequestDelete={onRequestDelete} />)) : (<p className="text-center text-slate-400 text-sm py-4">No hay datos.</p>)}</div>
+                </div>
+            );
+        };
+
+        const PlanView = ({ budget, updateBudget, savings, onAddGoal, onAddFunds, onDeleteGoal }) => (
+            <div className="animate-fade-in pb-28 pt-4">
+                <h2 className="text-2xl font-bold mb-2 text-text-main">Plan & Metas</h2>
+                <div className="space-y-6">
+                    <div className="bg-surface p-6 rounded-2xl shadow-sm border border-slate-300"><label className="font-bold text-text-main block mb-2">Ingreso Estimado</label><input type="number" value={budget.projectedIncome || ''} onChange={(e) => updateBudget('projectedIncome', e.target.value)} placeholder="0.00" className="w-full bg-page border border-slate-300 rounded-xl py-4 px-4 text-xl font-bold text-text-main outline-none focus:border-brand-success" /></div>
+                    <div className="bg-surface p-6 rounded-2xl shadow-sm border border-slate-300"><label className="font-bold text-text-main block mb-2">Límite de Gasto</label><input type="number" value={budget.projectedExpense || ''} onChange={(e) => updateBudget('projectedExpense', e.target.value)} placeholder="0.00" className="w-full bg-page border border-slate-300 rounded-xl py-4 px-4 text-xl font-bold text-text-main outline-none focus:border-brand-danger" /></div>
+                    <div className="mt-8"><div className="flex justify-between items-center mb-4"><h3 className="font-bold text-lg text-text-main">Metas de Ahorro</h3><button onClick={onAddGoal} className="text-xs bg-brand-primary text-white px-3 py-1.5 rounded-lg shadow font-bold">+ Nueva Meta</button></div>
+                        <div className="grid gap-3">{savings.map(goal => (<div key={goal.id} className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm"><div className="flex justify-between mb-2"><span className="font-bold text-sm">{goal.name}</span><span className="text-xs font-bold text-slate-500">${goal.current} / ${goal.target}</span></div><div className="w-full bg-slate-100 rounded-full h-2.5 mb-3"><div className="bg-brand-success h-2.5 rounded-full" style={{width: `${Math.min((goal.current/goal.target)*100, 100)}%`}}></div></div><div className="flex gap-2"><button onClick={() => onAddFunds(goal.id)} className="flex-1 bg-emerald-50 text-emerald-600 py-1.5 rounded-lg text-xs font-bold border border-emerald-100 flex items-center justify-center gap-2"><i className="fa-solid fa-plus"></i> Abonar</button><button onClick={() => onDeleteGoal(goal.id)} className="px-3 bg-red-50 text-red-600 py-1.5 rounded-lg text-xs font-bold border border-red-100"><i className="fa-solid fa-trash"></i></button></div></div>))}</div>
+                    </div>
+                </div>
+            </div>
+        );
+
+        // NEW: Updated ProfileView with Identity Features
+        const ProfileView = ({ transactions, budget, userProfile, onUpdateProfile, onImportSuccess }) => {
+            const currentIncome = budget.projectedIncome || 0;
+            const rank = getRank(currentIncome);
+            const [showEditModal, setShowEditModal] = React.useState(false);
+
+            // --- FUNCIÓN CORREGIDA PARA PERMISOS ---
+            const handleExport = async () => {
+                const now = new Date();
+                const timestamp = now.toISOString().replace(/[:.]/g, '-');
+                const payload = { signature: APP_SIGNATURE, timestamp: now.toISOString(), data: { transactions, budget, userProfile } };
+                const fileName = `backup_financeflow_${timestamp}.json`;
+                const dataStr = JSON.stringify(payload);
+                
+                // Lógica solicitada: Intento directo con Filesystem
+                if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem) { 
+                    try { 
+                        const { Filesystem } = window.Capacitor.Plugins; 
+                        
+                        const result = await Filesystem.writeFile({ 
+                            path: fileName, 
+                            data: dataStr, 
+                            directory: 'DOCUMENTS', 
+                            encoding: 'utf8' 
+                        }); 
+                        
+                        alert(`¡Archivo guardado!\n${result.uri}`); 
+
+                    } catch (e) { 
+                        console.error("Error writing file:", e);
+                        alert("Error al guardar: " + e.message); 
+                    } 
+                } else { 
+                    // Fallback Web (Navegador normal)
+                    const dataUri = "data:text/json;charset=utf-8," + encodeURIComponent(dataStr); 
+                    const a = document.createElement('a'); 
+                    a.href = dataUri; 
+                    a.download = fileName; 
+                    document.body.appendChild(a); 
+                    a.click(); 
+                    a.remove(); 
+                }
+            };
+            
+            const handleFileChange = (e) => { const r = new FileReader(); r.readAsText(e.target.files[0], "UTF-8"); r.onload = (event) => { try { const p = JSON.parse(event.target.result); if (p.signature !== APP_SIGNATURE) { onImportSuccess(null, "Firma inválida."); return; } onImportSuccess(p.data); } catch { onImportSuccess(null, "Archivo corrupto."); } }; };
+            
+            return (
+                <div className="animate-fade-in pb-28 pt-4">
+                    <h2 className="text-2xl font-bold mb-6 text-text-main">Mi Perfil</h2>
+
+                    {/* IDENTITY HEADER (CLICKABLE) */}
+                    <div onClick={() => setShowEditModal(true)} className="flex flex-col items-center mb-8 cursor-pointer group">
+                        <div className="w-28 h-28 rounded-full shadow-xl border-4 border-white overflow-hidden relative bg-slate-200">
+                            {userProfile.photo ? (
+                                <img src={userProfile.photo} alt="Profile" className="w-full h-full object-cover" />
+                            ) : (
+                                <div className="w-full h-full flex items-center justify-center text-slate-400 text-4xl">
+                                    <i className="fa-solid fa-user"></i>
+                                </div>
+                            )}
+                            <div className="absolute inset-0 bg-black/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                <i className="fa-solid fa-pen text-white text-xl"></i>
+                            </div>
+                        </div>
+                        <h2 className="text-xl font-bold text-text-main mt-3 flex items-center gap-2">
+                            {userProfile.name || "Usuario"} <i className="fa-solid fa-pen-to-square text-xs text-slate-300"></i>
+                        </h2>
+                    </div>
+
+                    <div className={`p-6 rounded-2xl shadow-sm border border-slate-300 text-center mb-6 ${rank.bg}`}>
+                        <div className={`w-16 h-16 rounded-full mx-auto flex items-center justify-center text-2xl mb-2 shadow-sm bg-white ${rank.color}`}>
+                            <i className={`fa-solid ${rank.icon}`}></i>
+                        </div>
+                        <h3 className="font-bold text-lg text-text-main">{rank.title}</h3>
+                        <p className="text-slate-500 text-xs">Rango Actual</p>
+                    </div>
+                    
+                    <h3 className="font-bold text-sm uppercase text-slate-400 mb-3 tracking-wider">Gestión de Datos</h3>
+                    <div className="space-y-3">
+                        <button onClick={handleExport} className="w-full bg-surface border border-slate-300 p-4 rounded-xl flex items-center justify-between group hover:border-brand-primary transition-colors hover:shadow-md"><div className="flex items-center gap-3"><div className="bg-blue-100 text-brand-primary w-10 h-10 rounded-lg flex items-center justify-center"><i className="fa-solid fa-download"></i></div><div className="text-left"><p className="font-bold text-text-main text-sm">Exportar Respaldo</p></div></div><i className="fa-solid fa-chevron-right text-slate-300 group-hover:text-brand-primary"></i></button>
+                        <label className="w-full bg-surface border border-slate-300 p-4 rounded-xl flex items-center justify-between group hover:border-brand-success transition-colors cursor-pointer hover:shadow-md"><div className="flex items-center gap-3"><div className="bg-emerald-100 text-emerald-600 w-10 h-10 rounded-lg flex items-center justify-center"><i className="fa-solid fa-file-import"></i></div><div className="text-left"><p className="font-bold text-text-main text-sm">Importar Respaldo</p></div></div><input type="file" onChange={handleFileChange} accept=".json" /><i className="fa-solid fa-upload text-slate-300 group-hover:text-brand-success"></i></label>
+                    </div>
+
+                    <h3 className="font-bold text-sm uppercase text-slate-400 mb-3 mt-8 tracking-wider">Acerca de</h3>
+                    <div className="space-y-3">
+                        <a 
+                            href="https://docs.google.com/document/d/1vDKl2LRncc0U_AVXgfy9eoFHBOkHKPRbM-FrT1fzATs/edit?usp=sharing"
+                            target="_blank"
+                            className="w-full bg-surface border border-slate-300 p-4 rounded-xl flex items-center justify-between group hover:border-brand-primary transition-colors hover:shadow-md decoration-none"
+                        >
+                            <div className="flex items-center gap-3">
+                                <div className="bg-indigo-100 text-indigo-600 w-10 h-10 rounded-lg flex items-center justify-center">
+                                    <i className="fa-solid fa-user-shield"></i>
+                                </div>
+                                <div className="text-left">
+                                    <p className="font-bold text-text-main text-sm">Política de Privacidad</p>
+                                    <p className="text-xs text-slate-400">Términos y condiciones</p>
+                                </div>
+                            </div>
+                            <i className="fa-solid fa-arrow-up-right-from-square text-slate-300 group-hover:text-brand-primary"></i>
+                        </a>
+                        
+                        <div className="w-full bg-surface border border-slate-300 p-4 rounded-xl flex items-center gap-3">
+                             <div className="bg-slate-200 text-slate-600 w-10 h-10 rounded-lg flex items-center justify-center">
+                                <i className="fa-solid fa-code-branch"></i>
+                            </div>
+                            <div className="text-left">
+                                <p className="font-bold text-text-main text-sm">Versión de la App</p>
+                                <p className="text-xs text-slate-400">v7.0 Titanium Edition</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <p className="text-center text-[10px] text-slate-400 mt-8 mb-4">
+                        © 2025 My FinanceFlow | Evo Dev Studio
+                    </p>
+
+                    <ProfileEditModal 
+                        isOpen={showEditModal} 
+                        onClose={() => setShowEditModal(false)}
+                        currentName={userProfile.name}
+                        currentPhoto={userProfile.photo}
+                        onSave={(name, photo) => { onUpdateProfile(name, photo); setShowEditModal(false); }}
+                    />
+                </div>
+            );
+        };
+
+        const NavItem = ({ name, icon, activeId, currentView, onClick }) => (
+            <button onClick={onClick} className={`flex flex-col items-center justify-center w-full h-full space-y-1 transition-all duration-300 ${currentView === activeId ? 'nav-active' : 'text-slate-400 hover:text-slate-600'}`}>
+                <i className={`${icon} ${currentView === activeId ? 'text-xl' : 'text-lg'} mb-0.5`}></i>
+                <span className="text-[10px] font-bold">{name}</span>
+            </button>
+        );
+
+        // --- MAIN APP ---
+
+        const App = () => {
+            const [view, setView] = React.useState('dashboard');
+            
+            // STATES
+            const [transactions, setTransactions] = React.useState(() => { try { return JSON.parse(localStorage.getItem('finanzaFlowData')) || []; } catch { return []; } });
+            const [budget, setBudget] = React.useState(() => { try { return JSON.parse(localStorage.getItem('finanzaFlowBudget')) || { projectedIncome: 0, projectedExpense: 0 }; } catch { return { projectedIncome: 0, projectedExpense: 0 }; } });
+            const [recurringItems, setRecurringItems] = React.useState(() => { try { return JSON.parse(localStorage.getItem('finanzaFlowRecurring')) || []; } catch { return []; } });
+            const [savings, setSavings] = React.useState(() => { try { return JSON.parse(localStorage.getItem('finanzaFlowSavings')) || []; } catch { return []; } });
+            
+            // NEW: User Profile State
+            const [userProfile, setUserProfile] = React.useState(() => { try { return JSON.parse(localStorage.getItem('finanzaFlowProfile')) || { name: '', photo: null }; } catch { return { name: '', photo: null }; } });
+
+            // Runtime Vars
+            const [pendingRecurring, setPendingRecurring] = React.useState([]);
+            const [showRecurringModal, setShowRecurringModal] = React.useState(false);
+            const [deleteModal, setDeleteModal] = React.useState({ isOpen: false, id: null });
+            const [alertModal, setAlertModal] = React.useState({ isOpen: false, title: '', message: '', type: 'error' });
+            const [showGoalModal, setShowGoalModal] = React.useState(false);
+            const [showSavingsModal, setShowSavingsModal] = React.useState(false);
+            const [activeGoalId, setActiveGoalId] = React.useState(null);
+
+            // Form Inputs
+            const [amount, setAmount] = React.useState('');
+            const [description, setDescription] = React.useState('');
+            const [date, setDate] = React.useState(new Date().toISOString().split('T')[0]);
+            const [transType, setTransType] = React.useState('expense');
+            const [isRecurring, setIsRecurring] = React.useState(false);
+            const [isDebt, setIsDebt] = React.useState(false);
+
+            // Persistence
+            React.useEffect(() => { localStorage.setItem('finanzaFlowData', JSON.stringify(transactions)); }, [transactions]);
+            React.useEffect(() => { localStorage.setItem('finanzaFlowBudget', JSON.stringify(budget)); }, [budget]);
+            React.useEffect(() => { localStorage.setItem('finanzaFlowRecurring', JSON.stringify(recurringItems)); }, [recurringItems]);
+            React.useEffect(() => { localStorage.setItem('finanzaFlowSavings', JSON.stringify(savings)); }, [savings]);
+            React.useEffect(() => { localStorage.setItem('finanzaFlowProfile', JSON.stringify(userProfile)); }, [userProfile]);
+
+            // Recurring Check
+            React.useEffect(() => {
+                setTimeout(() => {
+                    const today = new Date();
+                    const dueItems = recurringItems.filter(item => {
+                        const lastDate = new Date(item.lastDate);
+                        const diffDays = Math.ceil(Math.abs(today - lastDate) / (1000 * 60 * 60 * 24)); 
+                        return diffDays >= 30;
+                    });
+                    if (dueItems.length > 0) { setPendingRecurring(dueItems); setShowRecurringModal(true); }
+                }, 1000);
+            }, []);
+
+            // CALCULATIONS
+            const totalIncome = transactions.filter(t => t.type === 'income').reduce((acc, curr) => acc + curr.amount, 0);
+            const totalExpense = transactions.filter(t => t.type === 'expense').reduce((acc, curr) => acc + curr.amount, 0);
+            const savingsTotal = savings.reduce((acc, curr) => acc + curr.current, 0);
+            const balance = totalIncome - totalExpense; 
+            const remainingBudget = parseFloat(budget.projectedExpense) - totalExpense;
+
+            // Debt Summary Logic (NET BALANCE)
+            const debts = React.useMemo(() => {
+                const lendings = transactions.filter(t => t.tags?.includes('DEUDA') && t.type === 'expense').reduce((acc, t) => acc + t.amount, 0);
+                const borrowings = transactions.filter(t => t.tags?.includes('DEUDA') && t.type === 'income').reduce((acc, t) => acc + t.amount, 0);
+                return { netBalance: lendings - borrowings };
+            }, [transactions]);
+
+            // HANDLERS
+            const handleAddTransaction = (e) => {
+                e.preventDefault();
+                if (!amount || !description) return;
+                let tags = analyzeTransaction(amount, description, transType);
+                if (isDebt) tags.push('DEUDA');
+
+                const newTrans = { id: generateId(), amount: parseFloat(amount), description, date, type: transType, tags, timestamp: new Date().getTime() };
+                setTransactions(prev => [newTrans, ...prev]);
+
+                if (isRecurring && transType === 'expense') {
+                    setRecurringItems(prev => [...prev, { id: generateId(), amount: parseFloat(amount), description, lastDate: date }]);
+                }
+                setAmount(''); setDescription(''); setIsRecurring(false); setIsDebt(false); setView('dashboard');
+            };
+
+            const handleConfirmRecurring = () => {
+                const todayStr = new Date().toISOString().split('T')[0];
+                const newTransactions = pendingRecurring.map(item => ({ id: generateId(), amount: item.amount, description: item.description, date: todayStr, type: 'expense', tags: analyzeTransaction(item.amount, item.description, 'expense'), timestamp: new Date().getTime() }));
+                const updatedRecurring = recurringItems.map(item => pendingRecurring.find(p => p.id === item.id) ? { ...item, lastDate: todayStr } : item);
+                setTransactions(prev => [...newTransactions, ...prev]); setRecurringItems(updatedRecurring); setShowRecurringModal(false);
+            };
+
+            const handleAddGoal = (name, target) => { if (!name || !target) return; setSavings(prev => [...prev, { id: generateId(), name, target: parseFloat(target), current: 0 }]); setShowGoalModal(false); };
+            const handleUpdateGoal = (id, amount) => { setSavings(prev => prev.map(g => { if (g.id === id) { let newCurrent = g.current + amount; newCurrent = Math.round(newCurrent * 100) / 100; newCurrent = Math.max(0, newCurrent); return { ...g, current: newCurrent }; } return g; })); };
+            const handleDeleteGoal = (id) => { if(confirm("¿Eliminar esta meta?")) { setSavings(prev => prev.filter(g => g.id !== id)); } };
+            const handleOpenSavingsModal = (id) => { setActiveGoalId(id); setShowSavingsModal(true); };
+            const handleSaveSavings = (amount) => { if (activeGoalId) { handleUpdateGoal(activeGoalId, amount); } setShowSavingsModal(false); setActiveGoalId(null); };
+            
+            const handleUpdateProfile = (name, photo) => {
+                setUserProfile({ name, photo });
+            };
+
+            const handleImportResult = (data, errorMsg) => { 
+                if (errorMsg) { 
+                    setAlertModal({ isOpen: true, title: 'Error', message: errorMsg, type: 'error' }); 
+                } else { 
+                    setTransactions(data.transactions); 
+                    setBudget(data.budget); 
+                    if(data.userProfile) setUserProfile(data.userProfile); // Import profile too
+                    setAlertModal({ isOpen: true, title: '¡Éxito!', message: 'Datos restaurados.', type: 'success' }); 
+                } 
+            };
+            const onRequestDelete = (id) => setDeleteModal({ isOpen: true, id });
+            const confirmDelete = () => { if (deleteModal.id) { setTransactions(transactions.filter(t => t.id !== deleteModal.id)); } setDeleteModal({ isOpen: false, id: null }); };
+            const updateBudget = (field, value) => { const val = value === '' ? 0 : parseFloat(value); setBudget(prev => ({...prev, [field]: val})); };
+
+            return (
+                <div className="w-full min-h-screen bg-page relative overflow-hidden flex flex-col pt-safe">
+                    <div className="fixed top-0 w-full h-8 bg-statusbar z-50"></div>
+                    <ConfirmModal isOpen={deleteModal.isOpen} onClose={() => setDeleteModal({ isOpen: false, id: null })} onConfirm={confirmDelete} title="¿Eliminar registro?" message="Esta acción no se puede deshacer." />
+                    <RecurringModal isOpen={showRecurringModal} items={pendingRecurring} onClose={() => setShowRecurringModal(false)} onConfirm={handleConfirmRecurring} />
+                    <AlertModal isOpen={alertModal.isOpen} onClose={() => setAlertModal({ ...alertModal, isOpen: false })} title={alertModal.title} message={alertModal.message} type={alertModal.type} />
+                    <GoalModal isOpen={showGoalModal} onClose={() => setShowGoalModal(false)} onSave={handleAddGoal} />
+                    <AddSavingsModal isOpen={showSavingsModal} onClose={() => setShowSavingsModal(false)} onConfirm={handleSaveSavings} />
+
+                    <div className="flex-1 p-6 overflow-y-auto custom-scrollbar pt-8">
+                        {view === 'dashboard' && <DashboardView balance={balance} savingsTotal={savingsTotal} debts={debts} remainingBudget={remainingBudget} totalExpense={totalExpense} budget={budget} totalIncome={totalIncome} transactions={transactions} setView={setView} onRequestDelete={onRequestDelete} />}
+                        {view === 'add' && <AddView amount={amount} setAmount={setAmount} description={description} setDescription={setDescription} date={date} setDate={setDate} transType={transType} setTransType={setTransType} isRecurring={isRecurring} setIsRecurring={setIsRecurring} isDebt={isDebt} setIsDebt={setIsDebt} handleAddTransaction={handleAddTransaction} />}
+                        {view === 'reports' && <ReportsView transactions={transactions} onRequestDelete={onRequestDelete} />}
+                        {view === 'plan' && <PlanView budget={budget} updateBudget={updateBudget} savings={savings} onAddGoal={() => setShowGoalModal(true)} onAddFunds={handleOpenSavingsModal} onDeleteGoal={handleDeleteGoal} />}
+                        {view === 'profile' && <ProfileView transactions={transactions} budget={budget} userProfile={userProfile} onUpdateProfile={handleUpdateProfile} onImportSuccess={handleImportResult} />}
+                    </div>
+
+                    <div className="fixed bottom-0 left-0 right-0 w-full bg-surface/60 backdrop-blur-xl border-t border-slate-300/50 flex items-center justify-around px-2 z-50 shadow-[0_-5px_10px_rgba(0,0,0,0.02)] pb-safe pt-2 h-auto min-h-[5rem]">
+                        <NavItem name="Inicio" icon="fa-solid fa-house" activeId="dashboard" currentView={view} onClick={() => setView('dashboard')} />
+                        <NavItem name="Reportes" icon="fa-solid fa-chart-pie" activeId="reports" currentView={view} onClick={() => setView('reports')} />
+                        <div className="relative -top-6 pb-2"><button onClick={() => setView('add')} className="w-16 h-16 rounded-full bg-brand-primary shadow-lg shadow-blue-900/40 flex items-center justify-center text-white text-2xl transform active:scale-95 transition-all hover:bg-blue-800 border-4 border-page"><i className="fa-solid fa-plus"></i></button></div>
+                        <NavItem name="Tu Plan" icon="fa-solid fa-bullseye" activeId="plan" currentView={view} onClick={() => setView('plan')} />
+                        <NavItem name="Perfil" icon="fa-solid fa-user" activeId="profile" currentView={view} onClick={() => setView('profile')} />
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+
+    </script>
+</body>
+</html>
