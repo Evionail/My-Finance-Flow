@@ -475,19 +475,130 @@ const SummaryCard = ({ title, amount, colorClass, icon, subtext }) => (
     </div>
 );
 
-const TransactionItem = ({ t, onRequestDelete }) => {
+// ─── TRANSACTION DETAIL MODAL ───
+const TransactionDetailModal = ({ isOpen, transaction: t, onClose, onRequestDelete }) => {
+    if (!isOpen || !t) return null;
+    const isExpense = t.type === 'expense';
+    const registeredAt = t.timestamp ? new Date(t.timestamp).toLocaleString('es-ES', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Fecha desconocida';
+
+    const tagStyle = (tag) => {
+        if (tag === 'PRIORIDAD') return 'text-amber-800 bg-amber-100 border border-amber-200';
+        if (tag === 'HORMIGA') return 'text-purple-800 bg-purple-100 border border-purple-200';
+        if (tag === 'DEUDA') return 'text-slate-100 bg-slate-700';
+        if (tag === 'FUERTE') return 'text-red-800 bg-red-100 border border-red-200';
+        if (tag === 'SUB') return 'text-blue-800 bg-blue-100 border border-blue-200';
+        if (tag === 'RECURRENTE') return 'text-teal-800 bg-teal-100 border border-teal-200';
+        return 'text-slate-600 bg-slate-200';
+    };
+
+    return (
+        <div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/60 backdrop-blur-sm animate-fade-in">
+            <div className="bg-surface rounded-t-3xl w-full max-w-lg animate-slide-up border-t border-slate-200 overflow-hidden" style={{ maxHeight: '90vh', overflowY: 'auto' }}>
+                {/* Header strip */}
+                <div className={`p-6 ${isExpense ? 'bg-brand-primary' : 'bg-emerald-600'} text-white relative overflow-hidden`}>
+                    <div className="absolute -right-8 -top-8 w-32 h-32 bg-white/5 rounded-full"></div>
+                    <button onClick={onClose} className="absolute top-4 right-4 w-8 h-8 bg-white/20 rounded-full flex items-center justify-center">
+                        <i className="fa-solid fa-xmark"></i>
+                    </button>
+                    <div className="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center mb-3">
+                        <i className={`fa-solid ${isExpense ? 'fa-arrow-down' : 'fa-arrow-up'} text-lg`}></i>
+                    </div>
+                    <p className="text-white/70 text-xs font-bold uppercase mb-1">{isExpense ? 'Gasto' : 'Ingreso'}</p>
+                    <h2 className="text-3xl font-bold">{isExpense ? '-' : '+'}${parseFloat(t.amount).toFixed(2)}</h2>
+                    <p className="text-white/80 text-sm mt-1 capitalize">{t.description}</p>
+                </div>
+
+                <div className="p-5 space-y-4">
+                    {/* Info rows */}
+                    <div className="bg-page rounded-2xl divide-y divide-slate-200 overflow-hidden">
+                        <div className="flex justify-between items-center p-4">
+                            <div className="flex items-center gap-3 text-slate-500">
+                                <i className="fa-solid fa-calendar w-4 text-center"></i>
+                                <span className="text-sm">Fecha del gasto</span>
+                            </div>
+                            <span className="text-sm font-bold text-text-main">{formatDate(t.date)}</span>
+                        </div>
+                        <div className="flex justify-between items-center p-4">
+                            <div className="flex items-center gap-3 text-slate-500">
+                                <i className="fa-solid fa-clock w-4 text-center"></i>
+                                <span className="text-sm">Registrado</span>
+                            </div>
+                            <span className="text-xs font-bold text-slate-500 text-right max-w-[55%]">{registeredAt}</span>
+                        </div>
+                        <div className="flex justify-between items-center p-4">
+                            <div className="flex items-center gap-3 text-slate-500">
+                                <i className="fa-solid fa-tag w-4 text-center"></i>
+                                <span className="text-sm">Categorías</span>
+                            </div>
+                            <div className="flex flex-wrap gap-1 justify-end max-w-[60%]">
+                                {t.tags && t.tags.length > 0
+                                    ? t.tags.map(tag => <span key={tag} className={`text-[9px] px-2 py-0.5 rounded-full font-bold ${tagStyle(tag)}`}>{tag}</span>)
+                                    : <span className="text-xs text-slate-400">Sin etiquetas</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Receipt image */}
+                    {t.receiptPhoto ? (
+                        <div>
+                            <p className="text-xs font-bold text-slate-400 uppercase mb-2 ml-1">Comprobante / Factura</p>
+                            <div className="rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
+                                <img src={t.receiptPhoto} alt="Comprobante" className="w-full object-contain max-h-72 bg-slate-100" />
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="rounded-2xl border-2 border-dashed border-slate-200 p-6 text-center">
+                            <i className="fa-regular fa-image text-3xl text-slate-300 mb-2"></i>
+                            <p className="text-sm font-bold text-slate-400">Sin comprobante adjunto</p>
+                            <p className="text-[11px] text-slate-300 mt-1">Puedes agregar fotos al registrar un gasto</p>
+                        </div>
+                    )}
+
+                    {/* Notes / tip based on tags */}
+                    {t.tags?.includes('HORMIGA') && (
+                        <div className="bg-purple-50 border border-purple-200 rounded-xl p-4 flex gap-3">
+                            <i className="fa-solid fa-bug text-purple-400 mt-0.5 shrink-0"></i>
+                            <p className="text-xs text-purple-700 leading-relaxed">Este es un <strong>gasto hormiga</strong>. Son pequeños pero frecuentes. Llevar el registro te ayuda a identificar fugas de dinero.</p>
+                        </div>
+                    )}
+                    {t.tags?.includes('FUERTE') && (
+                        <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex gap-3">
+                            <i className="fa-solid fa-fire text-red-400 mt-0.5 shrink-0"></i>
+                            <p className="text-xs text-red-700 leading-relaxed">Este fue un <strong>gasto fuerte</strong>. Considera si fue planeado o impulsivo para ajustar tu presupuesto.</p>
+                        </div>
+                    )}
+                    {t.tags?.includes('DEUDA') && (
+                        <div className="bg-slate-100 border border-slate-300 rounded-xl p-4 flex gap-3">
+                            <i className="fa-solid fa-handshake text-slate-400 mt-0.5 shrink-0"></i>
+                            <p className="text-xs text-slate-600 leading-relaxed">Esta transacción está marcada como <strong>deuda</strong>. Recuerda darle seguimiento en tu resumen de deudas.</p>
+                        </div>
+                    )}
+
+                    <button onClick={() => { onRequestDelete(t.id); onClose(); }}
+                        className="w-full py-3.5 rounded-xl font-bold text-red-600 bg-red-50 border border-red-200 flex items-center justify-center gap-2 active:scale-95 transition-transform">
+                        <i className="fa-solid fa-trash-can"></i> Eliminar este registro
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+const TransactionItem = ({ t, onRequestDelete, onViewDetail }) => {
     const isExpense = t.type === 'expense';
     return (
-        <div className="flex items-center justify-between p-4 mb-3 bg-surface rounded-2xl border border-slate-200 shadow-sm animate-slide-up hover:border-brand-primary/30 transition-all">
-            <div className="flex items-center gap-4">
-                <div className={`w-12 h-12 rounded-full flex items-center justify-center shadow-sm ${isExpense ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'}`}>
+        <div onClick={() => onViewDetail(t)} className="flex items-center justify-between p-4 mb-3 bg-surface rounded-2xl border border-slate-200 shadow-sm animate-slide-up active:scale-[0.98] transition-all cursor-pointer hover:border-brand-primary/30">
+            <div className="flex items-center gap-3 flex-1 min-w-0">
+                <div className={`w-11 h-11 rounded-full flex items-center justify-center shadow-sm shrink-0 ${isExpense ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'}`}>
                     <i className={`fa-solid ${isExpense ? 'fa-arrow-down' : 'fa-arrow-up'}`}></i>
                 </div>
-                <div>
-                    <h3 className="font-bold text-text-main text-sm capitalize">{t.description}</h3>
+                <div className="min-w-0 flex-1">
+                    <h3 className="font-bold text-text-main text-sm capitalize truncate">{t.description}</h3>
                     <div className="flex flex-wrap gap-1 mt-1">
                         <span className="text-[10px] text-text-muted bg-slate-200 px-2 py-0.5 rounded-full font-medium">{formatDate(t.date)}</span>
-                        {t.tags && t.tags.map(tag => (
+                        {t.receiptPhoto && <span className="text-[9px] px-2 py-0.5 rounded-full font-bold text-indigo-700 bg-indigo-100 border border-indigo-200"><i className="fa-solid fa-image mr-0.5"></i>Foto</span>}
+                        {t.tags && t.tags.slice(0, 2).map(tag => (
                             <span key={tag} className={`text-[9px] px-2 py-0.5 rounded-full font-bold tracking-wide ${
                                 tag === 'PRIORIDAD' ? 'text-amber-800 bg-amber-100 border border-amber-200' :
                                 tag === 'HORMIGA' ? 'text-purple-800 bg-purple-100 border border-purple-200' :
@@ -501,13 +612,11 @@ const TransactionItem = ({ t, onRequestDelete }) => {
                     </div>
                 </div>
             </div>
-            <div className="flex flex-col items-end gap-2">
+            <div className="flex items-center gap-2 shrink-0 ml-2">
                 <p className={`font-bold text-base ${isExpense ? 'text-text-main' : 'text-emerald-600'}`}>
                     {isExpense ? '-' : '+'}${parseFloat(t.amount).toFixed(2)}
                 </p>
-                <button onClick={() => onRequestDelete(t.id)} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-red-600 bg-slate-100 transition-colors">
-                    <i className="fa-solid fa-trash-can text-xs"></i>
-                </button>
+                <i className="fa-solid fa-chevron-right text-slate-300 text-xs"></i>
             </div>
         </div>
     );
@@ -578,7 +687,7 @@ const HeatMap = ({ transactions, startDate, endDate }) => {
 //  VIEWS
 // ══════════════════════════════════════════
 
-const DashboardView = ({ balance, savingsTotal, debts, remainingBudget, totalExpense, budget, totalIncome, transactions, setView, onRequestDelete, cycle, subscriptions, recurringExpenses }) => {
+const DashboardView = ({ balance, savingsTotal, debts, remainingBudget, totalExpense, budget, totalIncome, transactions, setView, onRequestDelete, onViewDetail, cycle, subscriptions, recurringExpenses }) => {
     const hormigaCount = transactions.filter(t => t.tags?.includes('HORMIGA')).length;
     const totalSubsCost = subscriptions.reduce((acc, s) => acc + s.amount, 0);
     const totalRecurringCost = recurringExpenses.reduce((acc, r) => acc + r.amount, 0);
@@ -679,7 +788,7 @@ const DashboardView = ({ balance, savingsTotal, debts, remainingBudget, totalExp
                     <h3 className="font-bold text-lg text-text-main">Últimos Movimientos</h3>
                     <button onClick={() => setView('reports')} className="text-brand-primary text-sm font-semibold">Ver todo</button>
                 </div>
-                {transactions.slice(0, 5).map(t => <TransactionItem key={t.id} t={t} onRequestDelete={onRequestDelete} />)}
+                {transactions.slice(0, 5).map(t => <TransactionItem key={t.id} t={t} onRequestDelete={onRequestDelete} onViewDetail={onViewDetail} />)}
                 {transactions.length === 0 && (
                     <div className="text-center py-12 text-slate-400 bg-surface rounded-2xl border border-dashed border-slate-300">
                         <i className="fa-solid fa-receipt text-3xl mb-3 opacity-50"></i>
@@ -692,64 +801,125 @@ const DashboardView = ({ balance, savingsTotal, debts, remainingBudget, totalExp
 };
 
 // ─── ADD TRANSACTION VIEW ───
-const AddView = ({ amount, setAmount, description, setDescription, date, setDate, transType, setTransType, isPriority, setIsPriority, isDebt, setIsDebt, handleAddTransaction }) => (
-    <div className="h-full flex flex-col animate-fade-in pb-32 pt-4">
-        <h2 className="text-2xl font-bold mb-6 text-center text-text-main">Nuevo Movimiento</h2>
-        <div className="flex bg-surface p-1.5 rounded-2xl shadow-sm border border-slate-300 mb-6">
-            <button onClick={() => setTransType('expense')} className={`flex-1 py-3 rounded-xl font-bold text-sm transition-all ${transType === 'expense' ? 'bg-brand-danger text-white shadow-md' : 'text-slate-500'}`}>Gasto</button>
-            <button onClick={() => setTransType('income')} className={`flex-1 py-3 rounded-xl font-bold text-sm transition-all ${transType === 'income' ? 'bg-brand-success text-white shadow-md' : 'text-slate-500'}`}>Ingreso</button>
-        </div>
-        <form onSubmit={handleAddTransaction} className="flex-1 space-y-5">
-            <div>
-                <label className="block text-xs text-brand-primary mb-2 font-bold tracking-wider uppercase ml-1">Monto</label>
-                <div className="relative">
-                    <span className="absolute left-5 top-1/2 transform -translate-y-1/2 text-2xl text-slate-400 font-bold">$</span>
-                    <input type="number" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0.00" className="w-full bg-surface border-2 border-slate-300 focus:border-brand-primary rounded-2xl py-6 pl-12 pr-6 text-4xl font-bold text-text-main outline-none transition-all shadow-sm" autoFocus />
-                </div>
-            </div>
-            <div>
-                <label className="block text-xs text-slate-400 mb-2 font-bold tracking-wider uppercase ml-1">Concepto</label>
-                <input type="text" value={description} onChange={e => setDescription(e.target.value)} placeholder="Ej: Cena, Préstamo..." className="w-full bg-surface border border-slate-300 rounded-xl p-4 text-lg text-text-main outline-none focus:border-brand-primary" />
-            </div>
-            <div>
-                <label className="block text-xs text-slate-400 mb-2 font-bold tracking-wider uppercase ml-1">Fecha</label>
-                <input type="date" value={date} onChange={e => setDate(e.target.value)} className="w-full bg-surface border border-slate-300 rounded-xl p-4 text-text-main outline-none shadow-sm" />
-            </div>
+const AddView = ({ amount, setAmount, description, setDescription, date, setDate, transType, setTransType, isPriority, setIsPriority, isDebt, setIsDebt, receiptPhoto, setReceiptPhoto, handleAddTransaction }) => {
+    const compressImage = (file, maxWidth, quality) => new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = (event) => {
+            const img = new Image();
+            img.src = event.target.result;
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                let w = img.width, h = img.height;
+                if (w > maxWidth || h > maxWidth) { if (w > h) { h *= maxWidth / w; w = maxWidth; } else { w *= maxWidth / h; h = maxWidth; } }
+                canvas.width = w; canvas.height = h;
+                canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                resolve(canvas.toDataURL('image/jpeg', quality));
+            };
+        };
+    });
 
-            {transType === 'expense' && (
-                <div className="flex items-center justify-between bg-surface p-3 rounded-xl border border-slate-300">
+    const handlePhotoChange = async (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            const compressed = await compressImage(file, 1200, 0.75);
+            setReceiptPhoto(compressed);
+        }
+    };
+
+    return (
+        <div className="h-full flex flex-col animate-fade-in pb-32 pt-4">
+            <h2 className="text-2xl font-bold mb-6 text-center text-text-main">Nuevo Movimiento</h2>
+            <div className="flex bg-surface p-1.5 rounded-2xl shadow-sm border border-slate-300 mb-6">
+                <button type="button" onClick={() => setTransType('expense')} className={`flex-1 py-3 rounded-xl font-bold text-sm transition-all ${transType === 'expense' ? 'bg-brand-danger text-white shadow-md' : 'text-slate-500'}`}>Gasto</button>
+                <button type="button" onClick={() => setTransType('income')} className={`flex-1 py-3 rounded-xl font-bold text-sm transition-all ${transType === 'income' ? 'bg-brand-success text-white shadow-md' : 'text-slate-500'}`}>Ingreso</button>
+            </div>
+            <form onSubmit={handleAddTransaction} className="flex-1 space-y-5">
+                <div>
+                    <label className="block text-xs text-brand-primary mb-2 font-bold tracking-wider uppercase ml-1">Monto</label>
+                    <div className="relative">
+                        <span className="absolute left-5 top-1/2 transform -translate-y-1/2 text-2xl text-slate-400 font-bold">$</span>
+                        <input type="number" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0.00" className="w-full bg-surface border-2 border-slate-300 focus:border-brand-primary rounded-2xl py-6 pl-12 pr-6 text-4xl font-bold text-text-main outline-none transition-all shadow-sm" autoFocus />
+                    </div>
+                </div>
+                <div>
+                    <label className="block text-xs text-slate-400 mb-2 font-bold tracking-wider uppercase ml-1">Concepto</label>
+                    <input type="text" value={description} onChange={e => setDescription(e.target.value)} placeholder="Ej: Cena, Préstamo..." className="w-full bg-surface border border-slate-300 rounded-xl p-4 text-lg text-text-main outline-none focus:border-brand-primary" />
+                </div>
+                <div>
+                    <label className="block text-xs text-slate-400 mb-2 font-bold tracking-wider uppercase ml-1">Fecha</label>
+                    <input type="date" value={date} onChange={e => setDate(e.target.value)} className="w-full bg-surface border border-slate-300 rounded-xl p-4 text-text-main outline-none shadow-sm" />
+                </div>
+
+                {/* ─── RECEIPT PHOTO (only for expenses) ─── */}
+                {transType === 'expense' && (
                     <div>
-                        <span className="text-sm font-bold text-text-main">¿Es gasto prioritario?</span>
-                        <p className="text-[10px] text-slate-400">
-                            {isPriority === null ? 'Auto-detectado por concepto/monto' : isPriority ? 'Marcado como PRIORIDAD' : 'Marcado como HORMIGA'}
-                        </p>
+                        <label className="block text-xs text-slate-400 mb-2 font-bold tracking-wider uppercase ml-1">
+                            Comprobante / Factura <span className="text-slate-300 normal-case font-normal">(opcional)</span>
+                        </label>
+                        {receiptPhoto ? (
+                            <div className="relative rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
+                                <img src={receiptPhoto} alt="Comprobante" className="w-full max-h-48 object-cover" />
+                                <button type="button" onClick={() => setReceiptPhoto(null)}
+                                    className="absolute top-2 right-2 w-8 h-8 bg-black/50 rounded-full flex items-center justify-center text-white">
+                                    <i className="fa-solid fa-xmark text-xs"></i>
+                                </button>
+                                <div className="absolute bottom-2 left-2 bg-black/50 text-white text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
+                                    <i className="fa-solid fa-check"></i> Foto adjunta
+                                </div>
+                            </div>
+                        ) : (
+                            <label className="flex flex-col items-center justify-center gap-2 p-5 rounded-2xl border-2 border-dashed border-slate-300 bg-surface cursor-pointer active:bg-slate-200 transition-colors">
+                                <div className="w-12 h-12 rounded-xl bg-indigo-100 text-indigo-500 flex items-center justify-center text-xl">
+                                    <i className="fa-solid fa-camera"></i>
+                                </div>
+                                <div className="text-center">
+                                    <p className="text-sm font-bold text-slate-600">Agregar foto</p>
+                                    <p className="text-[11px] text-slate-400 mt-0.5">Toca para tomar foto o elegir de galería</p>
+                                </div>
+                                <input type="file" accept="image/*" capture="environment" onChange={handlePhotoChange} className="hidden" />
+                            </label>
+                        )}
                     </div>
-                    <div className="flex gap-2">
-                        <button type="button" onClick={() => setIsPriority(null)} className={`text-[10px] px-2 py-1 rounded-lg font-bold border ${isPriority === null ? 'bg-slate-600 text-white border-slate-600' : 'bg-slate-100 text-slate-500 border-slate-200'}`}>Auto</button>
-                        <button type="button" onClick={() => setIsPriority(true)} className={`text-[10px] px-2 py-1 rounded-lg font-bold border ${isPriority === true ? 'bg-amber-500 text-white border-amber-500' : 'bg-amber-50 text-amber-600 border-amber-200'}`}>Sí</button>
-                        <button type="button" onClick={() => setIsPriority(false)} className={`text-[10px] px-2 py-1 rounded-lg font-bold border ${isPriority === false ? 'bg-purple-600 text-white border-purple-600' : 'bg-purple-50 text-purple-600 border-purple-200'}`}>No</button>
+                )}
+
+                {transType === 'expense' && (
+                    <div className="flex items-center justify-between bg-surface p-4 rounded-xl border border-slate-300">
+                        <div>
+                            <span className="text-sm font-bold text-text-main">¿Es gasto prioritario?</span>
+                            <p className="text-[10px] text-slate-400 mt-0.5">
+                                {isPriority === null ? 'Auto-detectado' : isPriority ? '→ PRIORIDAD' : '→ HORMIGA'}
+                            </p>
+                        </div>
+                        <div className="flex gap-1.5">
+                            <button type="button" onClick={() => setIsPriority(null)} className={`text-[11px] px-3 py-2 rounded-xl font-bold border transition-all ${isPriority === null ? 'bg-slate-700 text-white border-slate-700' : 'bg-slate-100 text-slate-500 border-slate-200'}`}>Auto</button>
+                            <button type="button" onClick={() => setIsPriority(true)} className={`text-[11px] px-3 py-2 rounded-xl font-bold border transition-all ${isPriority === true ? 'bg-amber-500 text-white border-amber-500' : 'bg-amber-50 text-amber-600 border-amber-200'}`}>Sí</button>
+                            <button type="button" onClick={() => setIsPriority(false)} className={`text-[11px] px-3 py-2 rounded-xl font-bold border transition-all ${isPriority === false ? 'bg-purple-600 text-white border-purple-600' : 'bg-purple-50 text-purple-600 border-purple-200'}`}>No</button>
+                        </div>
+                    </div>
+                )}
+
+                <div className="flex items-center justify-between bg-surface p-4 rounded-xl border border-slate-300">
+                    <div className="flex flex-col">
+                        <span className="text-sm font-bold text-text-main">¿Es Deuda?</span>
+                        <span className="text-[10px] text-slate-400">{transType === 'expense' ? 'Presté / Me pagaron deuda' : 'Me prestaron / Pagué deuda'}</span>
+                    </div>
+                    <div className="relative inline-block w-12 align-middle select-none">
+                        <input type="checkbox" checked={isDebt} onChange={e => setIsDebt(e.target.checked)} className="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer border-slate-300" />
+                        <label className={`toggle-label block overflow-hidden h-6 rounded-full cursor-pointer ${isDebt ? 'bg-slate-800' : 'bg-slate-300'}`}></label>
                     </div>
                 </div>
-            )}
 
-            <div className="flex items-center justify-between bg-surface p-3 rounded-xl border border-slate-300">
-                <div className="flex flex-col">
-                    <span className="text-sm font-bold text-text-main">¿Es Deuda?</span>
-                    <span className="text-[10px] text-slate-400">{transType === 'expense' ? 'Presté / Me pagaron deuda' : 'Me prestaron / Pagué deuda'}</span>
-                </div>
-                <div className="relative inline-block w-12 align-middle select-none">
-                    <input type="checkbox" checked={isDebt} onChange={e => setIsDebt(e.target.checked)} className="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer border-slate-300" />
-                    <label className={`toggle-label block overflow-hidden h-6 rounded-full cursor-pointer ${isDebt ? 'bg-slate-800' : 'bg-slate-300'}`}></label>
-                </div>
-            </div>
-
-            <button type="submit" className={`w-full py-4 rounded-xl font-bold text-lg text-white shadow-lg mt-2 active:scale-95 transition-transform ${transType === 'expense' ? 'bg-brand-primary' : 'bg-brand-success'}`}>Confirmar</button>
-        </form>
-    </div>
-);
+                <button type="submit" className={`w-full py-4 rounded-xl font-bold text-lg text-white shadow-lg active:scale-95 transition-transform ${transType === 'expense' ? 'bg-brand-primary' : 'bg-brand-success'}`}>
+                    <i className="fa-solid fa-check mr-2"></i>Confirmar
+                </button>
+            </form>
+        </div>
+    );
+};
 
 // ─── REPORTS VIEW ───
-const ReportsView = ({ transactions, onRequestDelete }) => {
+const ReportsView = ({ transactions, onRequestDelete, onViewDetail }) => {
     const today = new Date();
     const firstDay = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().split('T')[0];
     const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0).toISOString().split('T')[0];
@@ -776,7 +946,7 @@ const ReportsView = ({ transactions, onRequestDelete }) => {
                 <button onClick={() => setFilterType('expense')} className={`flex-1 py-2 text-xs font-bold rounded-lg ${filterType === 'expense' ? 'bg-brand-danger text-white shadow' : 'text-slate-500'}`}>Gastos</button>
             </div>
             {filterType !== 'income' && !searchTerm && (<><DonutChart transactions={filtered} /><HeatMap transactions={filtered} startDate={startDate} endDate={endDate} /></>)}
-            <div>{filtered.length > 0 ? filtered.map(t => <TransactionItem key={t.id} t={t} onRequestDelete={onRequestDelete} />) : <p className="text-center text-slate-400 text-sm py-4">No hay datos.</p>}</div>
+            <div>{filtered.length > 0 ? filtered.map(t => <TransactionItem key={t.id} t={t} onRequestDelete={onRequestDelete} onViewDetail={onViewDetail} />) : <p className="text-center text-slate-400 text-sm py-4">No hay datos.</p>}</div>
         </div>
     );
 };
@@ -1128,8 +1298,12 @@ const App = () => {
     const [description, setDescription] = React.useState('');
     const [date, setDate] = React.useState(new Date().toISOString().split('T')[0]);
     const [transType, setTransType] = React.useState('expense');
-    const [isPriority, setIsPriority] = React.useState(null); // null=auto, true=forced priority, false=forced hormiga
+    const [isPriority, setIsPriority] = React.useState(null);
     const [isDebt, setIsDebt] = React.useState(false);
+    const [receiptPhoto, setReceiptPhoto] = React.useState(null);
+
+    // Detail modal
+    const [detailTransaction, setDetailTransaction] = React.useState(null);
 
     // Persistence
     React.useEffect(() => { localStorage.setItem('ffData_v8', JSON.stringify(transactions)); }, [transactions]);
@@ -1225,9 +1399,9 @@ const App = () => {
         if (!amount || !description) return;
         let tags = analyzeTransaction(amount, description, transType, transType === 'expense' ? isPriority : null);
         if (isDebt) tags.push('DEUDA');
-        const newTrans = { id: generateId(), amount: parseFloat(amount), description, date, type: transType, tags, timestamp: Date.now() };
+        const newTrans = { id: generateId(), amount: parseFloat(amount), description, date, type: transType, tags, receiptPhoto: receiptPhoto || null, timestamp: Date.now() };
         setTransactions(prev => [newTrans, ...prev]);
-        setAmount(''); setDescription(''); setIsPriority(null); setIsDebt(false); setView('dashboard');
+        setAmount(''); setDescription(''); setIsPriority(null); setIsDebt(false); setReceiptPhoto(null); setView('dashboard');
     };
 
     const handleAddGoal = (name, target) => { if (!name || !target) return; setSavings(prev => [...prev, { id: generateId(), name, target: parseFloat(target), current: 0 }]); setShowGoalModal(false); };
@@ -1266,12 +1440,15 @@ const App = () => {
     const onRequestDelete = (id) => setDeleteModal({ isOpen: true, id });
     const confirmDelete = () => { if (deleteModal.id) setTransactions(transactions.filter(t => t.id !== deleteModal.id)); setDeleteModal({ isOpen: false, id: null }); };
     const updateBudget = (field, value) => setBudget(prev => ({ ...prev, [field]: value === '' ? 0 : parseFloat(value) }));
+    const onViewDetail = (t) => setDetailTransaction(t);
 
-    // Bottom nav items — 6 items, compact
-    const navItems = [
+    // Nav: 3 left · FAB · 3 right
+    const leftNav = [
         { id: 'dashboard', name: 'Inicio', icon: 'fa-solid fa-house' },
         { id: 'reports', name: 'Reportes', icon: 'fa-solid fa-chart-pie' },
         { id: 'subscriptions', name: 'Subs', icon: 'fa-solid fa-repeat' },
+    ];
+    const rightNav = [
         { id: 'recurring', name: 'Recurrentes', icon: 'fa-solid fa-calendar-check' },
         { id: 'plan', name: 'Plan', icon: 'fa-solid fa-bullseye' },
         { id: 'profile', name: 'Perfil', icon: 'fa-solid fa-user' },
@@ -1288,37 +1465,55 @@ const App = () => {
             <AddSavingsModal isOpen={showSavingsModal} onClose={() => setShowSavingsModal(false)} onConfirm={handleSaveSavings} />
             <SubscriptionModal isOpen={showSubModal} onClose={() => { setShowSubModal(false); setEditingSub(null); }} onSave={handleSaveSub} editData={editingSub} />
             <RecurringExpenseModal isOpen={showRecurringModal} onClose={() => { setShowRecurringModal(false); setEditingRecurring(null); }} onSave={handleSaveRecurring} editData={editingRecurring} />
+            <TransactionDetailModal
+                isOpen={!!detailTransaction}
+                transaction={detailTransaction}
+                onClose={() => setDetailTransaction(null)}
+                onRequestDelete={(id) => { setDetailTransaction(null); onRequestDelete(id); }}
+            />
 
             {/* Content */}
             <div className="flex-1 p-5 overflow-y-auto custom-scrollbar pt-8">
-                {view === 'dashboard' && <DashboardView balance={balance} savingsTotal={savingsTotal} debts={debts} remainingBudget={remainingBudget} totalExpense={totalExpense} budget={budget} totalIncome={totalIncome} transactions={cycleTransactions} setView={setView} onRequestDelete={onRequestDelete} cycle={cycle} subscriptions={subscriptions} recurringExpenses={recurringExpenses} />}
-                {view === 'add' && <AddView amount={amount} setAmount={setAmount} description={description} setDescription={setDescription} date={date} setDate={setDate} transType={transType} setTransType={setTransType} isPriority={isPriority} setIsPriority={setIsPriority} isDebt={isDebt} setIsDebt={setIsDebt} handleAddTransaction={handleAddTransaction} />}
-                {view === 'reports' && <ReportsView transactions={transactions} onRequestDelete={onRequestDelete} />}
+                {view === 'dashboard' && <DashboardView balance={balance} savingsTotal={savingsTotal} debts={debts} remainingBudget={remainingBudget} totalExpense={totalExpense} budget={budget} totalIncome={totalIncome} transactions={cycleTransactions} setView={setView} onRequestDelete={onRequestDelete} onViewDetail={onViewDetail} cycle={cycle} subscriptions={subscriptions} recurringExpenses={recurringExpenses} />}
+                {view === 'add' && <AddView amount={amount} setAmount={setAmount} description={description} setDescription={setDescription} date={date} setDate={setDate} transType={transType} setTransType={setTransType} isPriority={isPriority} setIsPriority={setIsPriority} isDebt={isDebt} setIsDebt={setIsDebt} receiptPhoto={receiptPhoto} setReceiptPhoto={setReceiptPhoto} handleAddTransaction={handleAddTransaction} />}
+                {view === 'reports' && <ReportsView transactions={transactions} onRequestDelete={onRequestDelete} onViewDetail={onViewDetail} />}
                 {view === 'plan' && <PlanView budget={budget} updateBudget={updateBudget} savings={savings} onAddGoal={() => setShowGoalModal(true)} onAddFunds={handleOpenSavingsModal} onDeleteGoal={handleDeleteGoal} />}
                 {view === 'subscriptions' && <SubscriptionsView subscriptions={subscriptions} onAdd={() => { setEditingSub(null); setShowSubModal(true); }} onEdit={handleEditSub} onDelete={handleDeleteSub} />}
                 {view === 'recurring' && <RecurringExpensesView recurringExpenses={recurringExpenses} onAdd={() => { setEditingRecurring(null); setShowRecurringModal(true); }} onEdit={handleEditRecurring} onDelete={handleDeleteRecurring} />}
                 {view === 'profile' && <ProfileView transactions={transactions} budget={budget} userProfile={userProfile} onUpdateProfile={handleUpdateProfile} onImportSuccess={handleImportResult} cycleStartDay={cycleStartDay} onCycleChange={setCycleStartDay} />}
             </div>
 
-            {/* Bottom Nav — 6 items + center FAB */}
-            <div className="fixed bottom-0 left-0 right-0 bg-surface/80 backdrop-blur-xl border-t border-slate-300/50 z-50 shadow-lg" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 8px)' }}>
-                <div className="flex items-end justify-around px-1 pt-2 h-[4.5rem]">
-                    {/* Left 2 */}
-                    {navItems.slice(0, 2).map(item => (
-                        <NavItem key={item.id} name={item.name} icon={item.icon} activeId={item.id} currentView={view} onClick={() => setView(item.id)} />
+            {/* Bottom Nav — 3 · FAB · 3 perfectly centered */}
+            <div className="fixed bottom-0 left-0 right-0 bg-surface/90 backdrop-blur-xl border-t border-slate-200 z-50 shadow-lg"
+                style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 10px)' }}>
+                <div className="flex items-center justify-around px-2 pt-2 pb-1">
+                    {/* Left 3 */}
+                    {leftNav.map(item => (
+                        <button key={item.id} onClick={() => setView(item.id)}
+                            className={`flex flex-col items-center justify-center flex-1 py-2 min-h-[3.5rem] relative transition-all ${view === item.id ? 'text-brand-primary' : 'text-slate-400'}`}>
+                            <i className={`${item.icon} text-xl mb-1 ${view === item.id ? 'scale-110' : ''} transition-transform`}></i>
+                            <span className="text-[9px] font-bold leading-none">{item.name}</span>
+                            {view === item.id && <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1 h-1 bg-brand-primary rounded-full"></span>}
+                        </button>
                     ))}
 
-                    {/* FAB center — "Subs" slot is offset for the fab */}
-                    <div className="relative flex flex-col items-center -mt-5 pb-1">
-                        <button onClick={() => setView('add')} className="w-14 h-14 rounded-full bg-brand-primary shadow-lg shadow-blue-900/40 flex items-center justify-center text-white text-2xl active:scale-95 transition-all border-4 border-page">
+                    {/* FAB — center, elevated */}
+                    <div className="flex flex-col items-center flex-1 relative">
+                        <button onClick={() => setView('add')}
+                            className="w-16 h-16 -mt-8 rounded-full bg-brand-primary shadow-xl shadow-blue-900/40 flex items-center justify-center text-white text-2xl active:scale-90 transition-all border-4 border-page">
                             <i className="fa-solid fa-plus"></i>
                         </button>
-                        <span className="text-[9px] font-bold text-slate-400 mt-0.5">Agregar</span>
+                        <span className="text-[9px] font-bold text-slate-400 mt-1 leading-none">Agregar</span>
                     </div>
 
                     {/* Right 3 */}
-                    {navItems.slice(2).map(item => (
-                        <NavItem key={item.id} name={item.name} icon={item.icon} activeId={item.id} currentView={view} onClick={() => setView(item.id)} />
+                    {rightNav.map(item => (
+                        <button key={item.id} onClick={() => setView(item.id)}
+                            className={`flex flex-col items-center justify-center flex-1 py-2 min-h-[3.5rem] relative transition-all ${view === item.id ? 'text-brand-primary' : 'text-slate-400'}`}>
+                            <i className={`${item.icon} text-xl mb-1 ${view === item.id ? 'scale-110' : ''} transition-transform`}></i>
+                            <span className="text-[9px] font-bold leading-none">{item.name}</span>
+                            {view === item.id && <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1 h-1 bg-brand-primary rounded-full"></span>}
+                        </button>
                     ))}
                 </div>
             </div>
